@@ -31,6 +31,8 @@ describe("persistence", () => {
     expect(loaded).not.toBeNull();
     expect(loaded!.creature.speciesId).toBe("mosslit");
     expect(loaded!.creature.basePower).toBe(8);
+    expect(localStorage.getItem(SAVE_KEY)).toBe(JSON.stringify(loaded));
+    expect(localStorage.getItem(SAVE_BACKUP_KEY)).not.toBeNull();
   });
 
   it("returns null when neither primary nor bak is loadable", () => {
@@ -86,6 +88,22 @@ describe("persistence", () => {
     const loaded = loadGame();
     expect(loaded!.pets).toHaveLength(1);
     expect(loaded!.pets![0].speciesId).toBe("mosslit");
+  });
+
+  it("saves current-version data without downgrading it", () => {
+    const data = { ...fresh(), creature: { ...newCreature("mosslit"), weight: 31, sick: true, history: { feeds: 9, trains: 4, plays: 3, cares: 2, battles: 1, wins: 1, sicknesses: 1 } } };
+    saveGame(data);
+    expect(JSON.parse(localStorage.getItem(SAVE_KEY)!).version).toBe(SAVE_VERSION);
+    expect(loadGame()!.creature).toMatchObject({ weight: 31, sick: true, history: { feeds: 9, trains: 4 } });
+  });
+
+  it("filters invalid entries from a current-version roster and clamps active index", () => {
+    const pets = [newCreature("mosslit"), { ...newCreature("emberling"), history: null } as unknown as Creature];
+    localStorage.setItem(SAVE_KEY, JSON.stringify({ version: SAVE_VERSION, creature: pets[0], pets, activePet: 99 }));
+    const loaded = loadGame()!;
+    expect(loaded.pets).toHaveLength(1);
+    expect(loaded.activePet).toBe(0);
+    expect(loaded.creature.speciesId).toBe("mosslit");
   });
 
   it("migrates v1 -> current, adding weight/sick/history", () => {
