@@ -13,6 +13,7 @@ describe("animationStyle helper", () => {
       cellW: heroineAtlas.cell[0],
       cellH: heroineAtlas.cell[1],
       sheetCols: 8, // the built heroine sheet is 8 columns wide
+      sheetRows: 14, // the atlas contains 14 animation rows
       row: idle.row,
       frames: idle.frames,
       fps: 6,
@@ -20,7 +21,7 @@ describe("animationStyle helper", () => {
     expect(style.backgroundImage).toBe("url(/sprites/heroine_sheet.png)");
     // the FULL sheet must be sized to its column count, never squeezed to the
     // animation's frame count (that distortion was the animation bug)
-    expect(style.backgroundSize).toBe(`${8 * heroineAtlas.cell[0]}px ${heroineAtlas.cell[1]}px`);
+    expect(style.backgroundSize).toBe(`${8 * heroineAtlas.cell[0]}px ${14 * heroineAtlas.cell[1]}px`);
     expect(style.backgroundPositionY).toBe(`-${idle.row * heroineAtlas.cell[1]}px`);
     expect(style.animation).toBe(`sprite-crawl ${(1000 / 6) * idle.frames}ms steps(${idle.frames}) infinite`);
     const vars = style as unknown as Record<string, unknown>;
@@ -40,6 +41,7 @@ describe("AnimatedSprite", () => {
           cellW={heroineAtlas.cell[0]}
           cellH={heroineAtlas.cell[1]}
           sheetCols={8}
+          sheetRows={14}
           row={row.row}
           frames={row.frames}
           fps={6}
