@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { emptyWallet, earn, purchase, PRICE, canAfford, type Wallet } from "../src/game/economy";
+import { emptyWallet, earn, purchase, consume, PRICE, canAfford, type Wallet } from "../src/game/economy";
 import { render, screen, fireEvent } from "@testing-library/react";
 import Shop from "../src/components/Shop";
 
@@ -27,6 +27,13 @@ describe("wallet", () => {
     expect(ok).toBe(false);
     expect(wallet).toEqual(emptyWallet());
     expect(canAfford(emptyWallet(), "treat")).toBe(false);
+  });
+  it("consumes one owned item and refuses an empty inventory", () => {
+    const owned = { ...emptyWallet(), items: { medicine: 1, treat: 2, decoration: 0 } };
+    const used = consume(owned, "medicine");
+    expect(used.ok).toBe(true);
+    expect(used.wallet.items.medicine).toBe(0);
+    expect(consume(used.wallet, "medicine")).toEqual({ wallet: used.wallet, ok: false });
   });
 });
 

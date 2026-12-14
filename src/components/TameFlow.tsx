@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { rollWildEncounter, attemptTame, captureChance, type WildEncounter, type Rng } from "../game/taming";
 import { SPECIES } from "../data/species";
 import { canEvolve, evolve } from "../game/evolution";
@@ -43,6 +43,14 @@ export default function TameFlow({
   onReward?: (credits: number) => void;
 }) {
   const [phase, setPhase] = useState<Phase>(initialCreature ? { kind: "tamed", creature: initialCreature } : { kind: "idle" });
+  // Parent-owned care updates can arrive while this screen is mounted but hidden.
+  // Keep the partner view current, but preserve an in-progress battle snapshot.
+  useEffect(() => {
+    if (initialCreature && phase.kind === "tamed" && phase.creature !== initialCreature) {
+      setPhase({ kind: "tamed", creature: initialCreature });
+    }
+  }, [initialCreature, phase]);
+
   const reduceEffects = loadSettings(localStorage.getItem("taming-app-settings")).reduceEffects;
   const battleTurn = phase.kind === "battle" ? phase.battle.lastTurn : undefined;
   const juice = useJuice(battleTurn, reduceEffects);
@@ -134,7 +142,7 @@ export default function TameFlow({
               {(Object.keys(BATTLE_ORDERS) as Array<keyof typeof BATTLE_ORDERS>).map((order) => (
                 <button key={order} type="button" disabled={!!juice && juice.fb.hitstopMs > 0} onClick={() => {
                   const next = resolveTurn(phase.battle, order, rng);
-                  const creature = next.over && next.victory ? recordWin(phase.creature) : phase.creature;
+                  const creature = next.over && next.victory ? recordWin(initialCreature ?? phase.creature) : phase.creature;
                   if (creature !== phase.creature) onCreatureChange?.(creature);
                   if (phase.isQuest && onQuest && next.over && next.victory) {
                     const q = advanceQuest(quest ?? newQuest(), true);

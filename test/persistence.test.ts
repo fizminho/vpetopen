@@ -64,6 +64,19 @@ describe("persistence", () => {
     expect(loaded!.wallet).toBeUndefined(); // invalid optional section is dropped, not trusted
   });
 
+  it("rejects invalid wallet balances and item quantities", () => {
+    const invalidWallets = [
+      { credits: -1, items: { medicine: 0, treat: 0, decoration: 0 } },
+      { credits: Infinity, items: { medicine: 0, treat: 0, decoration: 0 } },
+      { credits: 1, items: { medicine: -1, treat: 0, decoration: 0 } },
+      { credits: 1, items: { medicine: 0.5, treat: 0, decoration: 0 } },
+    ];
+    for (const wallet of invalidWallets) {
+      localStorage.setItem(SAVE_KEY, JSON.stringify({ ...fresh(), wallet }));
+      expect(loadGame()!.wallet).toBeUndefined();
+    }
+  });
+
   it("migrates v3 -> v4: single creature becomes a pets list with active index", () => {
     localStorage.setItem(SAVE_KEY, JSON.stringify({ version: 3, creature: newCreature("emberling") }));
     const loaded = loadGame();

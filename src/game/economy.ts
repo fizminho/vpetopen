@@ -29,10 +29,13 @@ export function canAfford(w: Wallet, item: ItemId): boolean {
 
 export function purchase(w: Wallet, item: ItemId): { wallet: Wallet; ok: boolean } {
   if (!canAfford(w, item)) return { wallet: w, ok: false };
-  return {
-    wallet: { credits: w.credits - PRICE[item], items: { ...w.items, [item]: w.items[item] + 1 } },
-    ok: true,
-  };
+  return { wallet: { credits: w.credits - PRICE[item], items: { ...w.items, [item]: w.items[item] + 1 } }, ok: true };
+}
+
+/** Consume one owned item. Failed use leaves the wallet untouched. */
+export function consume(w: Wallet, item: ItemId): { wallet: Wallet; ok: boolean } {
+  if (!Number.isSafeInteger(w.items[item]) || w.items[item] <= 0) return { wallet: w, ok: false };
+  return { wallet: { ...w, items: { ...w.items, [item]: w.items[item] - 1 } }, ok: true };
 }
 
 /** Credits granted per activity. */

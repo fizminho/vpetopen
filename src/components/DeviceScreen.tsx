@@ -5,6 +5,7 @@ import { heroineAtlas, animation } from "../sprites/atlas";
 import AnimatedSprite from "./AnimatedSprite";
 import { computeMood, MOODS } from "../game/mood";
 import { computePersonality } from "../game/personality";
+import type { ItemId, Wallet } from "../game/economy";
 
 /** Digivice-style device screen: heroine on the left, partner stats and
  * care buttons on the right. The caller owns the creature state; time
@@ -15,6 +16,8 @@ export default function DeviceScreen({
   onChange,
   feedAmount = 30,
   decorations = 0,
+  wallet,
+  onUseItem,
   pets,
   activeIndex = 0,
   onSwitch,
@@ -24,6 +27,8 @@ export default function DeviceScreen({
   feedAmount?: number;
   /** Purchased habitat decorations, rendered so spending is visible. */
   decorations?: number;
+  wallet?: Wallet;
+  onUseItem?: (item: ItemId) => boolean;
   /** Roster (v4): when more than one pet is raised, show a switcher. */
   pets?: Creature[];
   activeIndex?: number;
@@ -146,7 +151,22 @@ export default function DeviceScreen({
           <button type="button" onClick={act((c) => feed(c, feedAmount))} disabled={creature.feral}>Feed</button>
           <button type="button" onClick={act(train)} disabled={creature.feral || creature.sick}>Train</button>
           <button type="button" onClick={act(play)} disabled={creature.feral || creature.sick || creature.sleeping}>Play</button>
-          <button type="button" onClick={act(medicine)} disabled={creature.feral || !creature.sick}>Medicine</button>
+          <button type="button" onClick={() => {
+            if (onUseItem?.("medicine")) {
+              const next = medicine(creature);
+              if (next !== creature) onChange(next);
+            }
+          }} disabled={creature.feral || !creature.sick || !wallet || wallet.items.medicine < 1 || !onUseItem}>
+            Use medicine{wallet ? ` · ${wallet.items.medicine}` : ""}
+          </button>
+          <button type="button" onClick={() => {
+            if (onUseItem?.("treat")) {
+              const next = feed(creature, feedAmount);
+              if (next !== creature) onChange(next);
+            }
+          }} disabled={creature.feral || !wallet || wallet.items.treat < 1 || !onUseItem}>
+            Use treat{wallet ? ` · ${wallet.items.treat}` : ""}
+          </button>
           <button type="button" onClick={act(sleep)} disabled={creature.feral}>{creature.sleeping ? "Wake" : "Sleep"}</button>
           <button type="button" onClick={act(care)} disabled={creature.feral}>Care</button>
         </div>

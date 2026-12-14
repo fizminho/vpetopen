@@ -80,6 +80,21 @@ describe("App bestiary", () => {
   });
 });
 
+describe("App consumables", () => {
+  afterEach(() => vi.restoreAllMocks());
+  it("consumes owned medicine and treats while updating the active pet", () => {
+    const pet = { ...newCreature("emberling"), sick: true, hunger: 40 };
+    saveGame({ version: SAVE_VERSION, creature: pet, wallet: { credits: 0, items: { medicine: 1, treat: 1, decoration: 0 } } });
+    render(<App />);
+    fireEvent.click(screen.getByRole("button", { name: /use medicine · 1/i }));
+    expect(loadGame()?.creature.sick).toBe(false);
+    expect(loadGame()?.wallet?.items.medicine).toBe(0);
+    fireEvent.click(screen.getByRole("button", { name: /use treat · 1/i }));
+    expect(loadGame()?.creature.hunger).toBe(70);
+    expect(loadGame()?.wallet?.items.treat).toBe(0);
+  });
+});
+
 describe("App economy", () => {
   it("credits persist and battle wins earn credits", () => {
     vi.spyOn(Math, "random").mockReturnValue(0);

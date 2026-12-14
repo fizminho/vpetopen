@@ -61,6 +61,20 @@ describe("TameFlow battle", () => {
 });
 
 describe("TameFlow partner sync", () => {
+  it("merges a battle win onto the latest parent creature state", () => {
+    const onCreatureChange = vi.fn();
+    const original = { ...newCreature("emberling"), basePower: 99 };
+    const { rerender } = render(<TameFlow rng={() => 0} initialCreature={original} onCreatureChange={onCreatureChange} />);
+    fireEvent.click(screen.getByRole("button", { name: /battle a wild creature/i }));
+    fireEvent.click(screen.getByRole("button", { name: /aggressive/i }));
+    const latest = { ...original, hunger: 23, loyalty: 47 };
+    rerender(<TameFlow rng={() => 0} initialCreature={latest} onCreatureChange={onCreatureChange} />);
+    for (let i = 0; i < 10 && !screen.getByLabelText(/battle log/i).textContent?.includes("Victory!"); i++) {
+      const attack = screen.queryByRole("button", { name: /aggressive/i });
+      if (attack) fireEvent.click(attack);
+    }
+    expect(onCreatureChange).toHaveBeenLastCalledWith(expect.objectContaining({ hunger: 23, loyalty: 52, wins: 1 }));
+  });
   it("reports the tamed creature to onCreatureChange", () => {
     const onCreatureChange = vi.fn();
     render(<TameFlow rng={() => 0} onCreatureChange={onCreatureChange} />);
