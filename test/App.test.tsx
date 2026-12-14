@@ -46,6 +46,7 @@ describe("App device shell", () => {
     fireEvent.click(screen.getByRole("button", { name: /attempt tame/i }));
     expect(loadGame()?.creature).toBeTruthy();
     expect(loadGame()?.creature.feral).toBe(false);
+    expect(loadGame()?.version).toBe(SAVE_VERSION);
   });
 });
 
