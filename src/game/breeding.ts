@@ -13,7 +13,7 @@ const ENERGY_COST = 20;
 const LOYALTY_COST = 10;
 
 export function canBreed(a: Creature, b: Creature): boolean {
-  return !a.feral && !b.feral && !a.sick && !b.sick && a.loyalty >= LOYALTY_REQUIRED && b.loyalty >= LOYALTY_REQUIRED;
+  return !!SPECIES[a.speciesId] && !!SPECIES[b.speciesId] && !a.feral && !b.feral && !a.sick && !b.sick && a.loyalty >= LOYALTY_REQUIRED && b.loyalty >= LOYALTY_REQUIRED;
 }
 
 /** Every eligible index pair in the roster. */
@@ -29,6 +29,7 @@ export function eligiblePairs(pets: Creature[]): Array<[number, number]> {
 
 function lineStage1(speciesId: string): Species | undefined {
   const species = SPECIES[speciesId];
+  if (!species) return undefined;
   const line = SPECIES_LIST.filter((s) => s.element === species.element).sort((x, y) => x.stage - y.stage);
   return line[0];
 }
@@ -61,7 +62,9 @@ export function breed(a: Creature, b: Creature, rng: Rng): BreedResult {
   }
   // rolls: 0 = which parent's line, 1 = shiny inheritance
   const lineParent = rng() < 0.5 ? a : b;
-  const child = newCreature(lineStage1(lineParent.speciesId)!.id);
+  const childSpecies = lineStage1(lineParent.speciesId);
+  if (!childSpecies) return { ok: false, reason: "A parent has no valid evolution line." };
+  const child = newCreature(childSpecies.id);
   child.loyalty = 75;
   child.history = childHistory(a.history, b.history);
   const shinyRoll = rng();

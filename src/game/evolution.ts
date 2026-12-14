@@ -50,5 +50,5 @@ export function pickBranch(c: Creature): string {
     if (b.requires.sicknessesAtMost !== undefined && h.sicknesses > b.requires.sicknessesAtMost) continue;
     return b.into;
   }
-  return SPECIES[c.speciesId].evolvesInto!;
+  return SPECIES[c.speciesId]?.evolvesInto ?? "";
 }

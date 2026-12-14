@@ -36,14 +36,19 @@ function validCreature(c: unknown): c is Creature {
   const x = c as Record<string, unknown>;
   if (typeof x.speciesId !== "string" || !SPECIES[x.speciesId]) return false;
   for (const k of ["hunger", "energy", "loyalty", "basePower", "wins", "weight"]) {
-    if (typeof x[k] !== "number" || Number.isNaN(x[k])) return false;
+    if (typeof x[k] !== "number" || !Number.isFinite(x[k])) return false;
   }
   for (const k of ["hunger", "energy", "loyalty"]) {
     if ((x[k] as number) < 0 || (x[k] as number) > 100) return false;
   }
+  if (typeof x.weight !== "number" || x.weight < 0 || x.weight > 50) return false;
   if (typeof x.feral !== "boolean" || typeof x.sleeping !== "boolean") return false;
-  if (typeof x.sick !== "boolean") return false;
+  if (typeof x.sick !== "boolean" || (x.shiny !== undefined && typeof x.shiny !== "boolean")) return false;
   if (typeof x.history !== "object" || x.history === null) return false;
+  const history = x.history as Record<string, unknown>;
+  for (const key of ["feeds", "trains", "plays", "cares", "battles", "wins", "sicknesses"]) {
+    if (typeof history[key] !== "number" || !Number.isFinite(history[key]) || (history[key] as number) < 0) return false;
+  }
   return true;
 }
 
@@ -61,7 +66,7 @@ function validDex(d: unknown): d is NonNullable<SaveData["dex"]> {
 function validQuest(q: unknown): q is NonNullable<SaveData["quest"]> {
   if (typeof q !== "object" || q === null) return false;
   const x = q as Record<string, unknown>;
-  return typeof x.fight === "number" && typeof x.rewarded === "boolean";
+  return Number.isInteger(x.fight) && (x.fight as number) >= 0 && typeof x.rewarded === "boolean" && (x.weekKey === undefined || typeof x.weekKey === "string");
 }
 
 function validWallet(w: unknown): w is NonNullable<SaveData["wallet"]> {
@@ -104,15 +109,19 @@ function parseAndMigrate(raw: string): SaveData | null {
   }
   if (data.version !== SAVE_VERSION) throw new Error("version mismatch");
   if (!validCreature(data.creature)) throw new Error("invalid creature");
+  const pets = Array.isArray(data.pets) ? data.pets.filter(validCreature) : [data.creature];
+  if (pets.length === 0) pets.push(data.creature);
+  const requestedActive = Number.isInteger(data.activePet) ? data.activePet! : 0;
+  const activePet = Math.max(0, Math.min(requestedActive, pets.length - 1));
   return {
     version: data.version,
-    creature: data.creature,
+    creature: pets[activePet],
     lastSeen: data.lastSeen,
     dex: validDex(data.dex) ? data.dex : undefined,
     quest: validQuest(data.quest) ? data.quest : undefined,
     wallet: validWallet(data.wallet) ? data.wallet : undefined,
-    pets: data.pets,
-    activePet: data.activePet,
+    pets,
+    activePet,
   };
 }
 
@@ -138,6 +147,7 @@ export function loadGame(): SaveData | null {
       try {
         const fromBak = parseAndMigrate(bak);
         if (fromBak !== null) {
+          localStorage.setItem(SAVE_KEY, JSON.stringify(fromBak));
           console.warn("Primary save was corrupt — recovered from backup.");
           return fromBak;
         }

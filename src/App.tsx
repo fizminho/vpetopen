@@ -4,12 +4,12 @@ import "./styles/animations.css";
 import TameFlow from "./components/TameFlow";
 import DeviceScreen from "./components/DeviceScreen";
 import type { Creature } from "./game/creature";
-import { loadGame, saveGame } from "./game/persistence";
+import { loadGame, saveGame, SAVE_VERSION } from "./game/persistence";
 import { tickOffline, type OfflineReport } from "./game/offline";
 import { emptyDex, recordSeen, recordTamed, type Dex } from "./game/dex";
 import Bestiary from "./components/Bestiary";
 import Roster from "./components/Roster";
-import { newQuest, questDone, type Quest } from "./game/quest";
+import { newQuest, normalizeQuest, questDone, type Quest } from "./game/quest";
 import { emptyWallet, earn, type Wallet } from "./game/economy";
 import Shop from "./components/Shop";
 import ReflexGame from "./components/ReflexGame";
@@ -70,21 +70,22 @@ function StatusBar({ creature, quest }: { creature: Creature | null; quest: Ques
 
 export default function App() {
   useCreatureClock();
-  const [pets, setPets] = useState<Creature[]>([]);
-  const [active, setActive] = useState(0);
+  const [saved] = useState(() => loadGame());
+  const [pets, setPets] = useState<Creature[]>(() => saved?.pets ?? (saved?.creature ? [saved.creature] : []));
+  const [active, setActive] = useState(() => saved?.activePet ?? 0);
   const partner: Creature | null = pets[active] ?? null;
   const setPartner = (c: Creature | null) => {
     if (c === null) return;
     setPets((ps) => ps.map((p, i) => (i === active ? c : p)));
   };
   const [away, setAway] = useState<OfflineReport | null>(null);
-  const [dex, setDex] = useState<Dex>(() => loadGame()?.dex ?? emptyDex());
-  const [quest, setQuest] = useState<Quest>(() => loadGame()?.quest ?? newQuest());
-  const [wallet, setWallet] = useState<Wallet>(() => loadGame()?.wallet ?? emptyWallet());
+  const [dex, setDex] = useState<Dex>(() => saved?.dex ?? emptyDex());
+  const [quest, setQuest] = useState<Quest>(() => saved?.quest ? normalizeQuest(saved.quest) : newQuest());
+  const [wallet, setWallet] = useState<Wallet>(() => saved?.wallet ?? emptyWallet());
 
   // Gentle offline catch-up once on mount: decay while away is capped, reported.
   useEffect(() => {
-    const save = loadGame();
+    const save = saved;
     if (!save) return;
     const dt = Math.max(0, Date.now() - (save.lastSeen ?? Date.now()));
     const roster = save.pets ?? [save.creature];
@@ -98,13 +99,10 @@ export default function App() {
     setPets(caughtUp);
     setActive(activeIdx);
     if (reports[0]) setAway(reports[0]);
-    setDex(save.dex ?? emptyDex());
-    setQuest(save.quest ?? newQuest());
-    setWallet(save.wallet ?? emptyWallet());
-  }, []);
+  }, [saved]);
 
   useEffect(() => {
-    if (partner) saveGame({ version: 1, creature: partner, pets, activePet: active, dex, quest, wallet });
+    if (partner) saveGame({ version: SAVE_VERSION, creature: partner, pets, activePet: active, dex, quest, wallet });
   }, [pets, active, dex, quest, wallet]);
 
   return (
@@ -126,6 +124,7 @@ export default function App() {
       }
       battle={
         <TameFlow
+          key={active}
           initialCreature={partner ?? undefined}
           onCreatureChange={setPartner}
           onNewPet={(c) => {
@@ -133,7 +132,7 @@ export default function App() {
             setActive(pets.length);
           }}
           onSeen={(id) => setDex((d) => recordSeen(d, id))}
-          onTamed={(id) => setDex((d) => recordTamed(d, id))}
+          onTamed={(id, shiny) => setDex((d) => recordTamed(d, id, shiny))}
           quest={quest}
           onQuest={setQuest}
           onReward={(c) => setWallet((w) => earn(w, c))}

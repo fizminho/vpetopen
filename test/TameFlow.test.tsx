@@ -114,3 +114,14 @@ describe("TameFlow battle log", () => {
     expect(screen.getByLabelText(/battle log/i).textContent).toContain("cautious");
   });
 });
+
+
+describe("TameFlow shiny collection", () => {
+  it("passes the shiny flag when a shiny wild creature is tamed", () => {
+    const onTamed = vi.fn();
+    render(<TameFlow rng={() => 0} onTamed={onTamed} />);
+    fireEvent.click(screen.getByRole("button", { name: /explore/i }));
+    fireEvent.click(screen.getByRole("button", { name: /attempt tame/i }));
+    expect(onTamed).toHaveBeenCalledWith(expect.any(String), true);
+  });
+});
