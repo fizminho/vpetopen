@@ -63,7 +63,7 @@ describe("TameFlow battle", () => {
 describe("TameFlow partner sync", () => {
   it("merges a battle win onto the latest parent creature state", () => {
     const onCreatureChange = vi.fn();
-    const original = { ...newCreature("emberling"), basePower: 99 };
+    const original = { ...newCreature("emberling"), basePower: 30 };
     const { rerender } = render(<TameFlow rng={() => 0} initialCreature={original} onCreatureChange={onCreatureChange} />);
     fireEvent.click(screen.getByRole("button", { name: /battle a wild creature/i }));
     fireEvent.click(screen.getByRole("button", { name: /aggressive/i }));
