@@ -6,21 +6,23 @@ export function animationStyle(opts: {
   sheet: string;
   cellW: number;
   cellH: number;
-  /** Columns in the whole sheet image. background-size must keep the full
-   * sheet unsqueezed; the steps() walk then lands exactly on real cells. */
+  /** Full atlas dimensions in cells. Both dimensions must be preserved so
+   * background-position lands on the intended row without vertically
+   * compressing the atlas. */
   sheetCols: number;
+  sheetRows?: number;
   row: number;
   frames: number;
   fps: number;
   scale?: number;
 }): CSSProperties {
-  const { sheet, cellW, cellH, sheetCols, row, frames, fps, scale = 1 } = opts;
+  const { sheet, cellW, cellH, sheetCols, sheetRows = 1, row, frames, fps, scale = 1 } = opts;
   const duration = (1000 / fps) * frames;
   return {
     width: cellW * scale,
     height: cellH * scale,
     backgroundImage: `url(${sheet})`,
-    backgroundSize: `${cellW * sheetCols * scale}px ${cellH * scale}px`,
+    backgroundSize: `${cellW * sheetCols * scale}px ${cellH * sheetRows * scale}px`,
     backgroundPositionY: `-${row * cellH * scale}px`,
     imageRendering: "pixelated",
     animation: `sprite-crawl ${duration}ms steps(${frames}) infinite`,

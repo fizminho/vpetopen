@@ -112,6 +112,7 @@ export default function DeviceScreen({
             cellW={heroineAtlas.cell[0]}
             cellH={heroineAtlas.cell[1]}
             sheetCols={8}
+            sheetRows={14}
             row={animation("idle_right").row}
             frames={animation("idle_right").frames}
             fps={4}
