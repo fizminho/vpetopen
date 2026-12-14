@@ -113,10 +113,14 @@ function parseAndMigrate(raw: string): SaveData | null {
   if (pets.length === 0) pets.push(data.creature);
   const requestedActive = Number.isInteger(data.activePet) ? data.activePet! : 0;
   const activePet = Math.max(0, Math.min(requestedActive, pets.length - 1));
+  // An invalid optional timestamp must not poison offline stat calculations.
+  const lastSeen = typeof data.lastSeen === "number" && Number.isFinite(data.lastSeen) && data.lastSeen >= 0
+    ? data.lastSeen
+    : Date.now();
   return {
     version: data.version,
     creature: pets[activePet],
-    lastSeen: data.lastSeen,
+    lastSeen,
     dex: validDex(data.dex) ? data.dex : undefined,
     quest: validQuest(data.quest) ? data.quest : undefined,
     wallet: validWallet(data.wallet) ? data.wallet : undefined,
@@ -126,15 +130,35 @@ function parseAndMigrate(raw: string): SaveData | null {
 }
 
 /** Load: primary first, then the .bak fallback. Newer-version saves are
- * quarantined and reported, never deleted. */
+ * quarantined, never deleted. A missing primary can also be recovered from
+ * the last known-good backup. */
 export function loadGame(): SaveData | null {
   const raw = localStorage.getItem(SAVE_KEY);
-  if (raw === null) return null;
-  let parsed: SaveData | null = null;
+  const bak = localStorage.getItem(SAVE_BACKUP_KEY);
+
+  if (raw === null) {
+    if (bak === null) return null;
+    try {
+      const fromBak = parseAndMigrate(bak);
+      if (fromBak === null) {
+        localStorage.setItem(SAVE_QUARANTINE_KEY, bak);
+        console.warn("Backup save is from a newer version — quarantined, not deleted.");
+        return null;
+      }
+      localStorage.setItem(SAVE_KEY, JSON.stringify(fromBak));
+      console.warn("Primary save was missing — recovered from backup.");
+      return fromBak;
+    } catch {
+      console.warn("Backup save was unusable — starting fresh.");
+      return null;
+    }
+  }
+
   try {
-    parsed = parseAndMigrate(raw);
+    const parsed = parseAndMigrate(raw);
     if (parsed === null) {
-      // newer build's save: quarantine the raw string, do not delete it
+      // newer build's save: quarantine the raw string, do not delete or
+      // silently replace it with an older backup.
       localStorage.setItem(SAVE_QUARANTINE_KEY, raw);
       console.warn("Save is from a newer version — quarantined, not deleted.");
       return null;
@@ -142,7 +166,6 @@ export function loadGame(): SaveData | null {
     return parsed;
   } catch {
     // primary unusable: fall back to the previous good save
-    const bak = localStorage.getItem(SAVE_BACKUP_KEY);
     if (bak !== null) {
       try {
         const fromBak = parseAndMigrate(bak);
@@ -151,6 +174,7 @@ export function loadGame(): SaveData | null {
           console.warn("Primary save was corrupt — recovered from backup.");
           return fromBak;
         }
+        localStorage.setItem(SAVE_QUARANTINE_KEY, bak);
       } catch {
         /* fall through */
       }

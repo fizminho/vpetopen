@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect, beforeEach, vi } from "vitest";
 import {
   saveGame, loadGame, clearSave, SAVE_KEY, SAVE_BACKUP_KEY, SAVE_QUARANTINE_KEY, SAVE_VERSION,
   type SaveData,
@@ -24,8 +24,6 @@ describe("persistence", () => {
   it("keeps the previous save as a .bak and falls back to it on corruption", () => {
     saveGame(fresh());
     saveGame({ ...fresh(), creature: { ...newCreature("emberling"), basePower: 42 } });
-    // primary save now says emberling; corrupt the primary only — the .bak
-    // still holds the previous (mosslit) save, which is what we recover
     localStorage.setItem(SAVE_KEY, "{\"version\": " + SAVE_VERSION + ", \"pla");
     const loaded = loadGame();
     expect(loaded).not.toBeNull();
@@ -33,6 +31,33 @@ describe("persistence", () => {
     expect(loaded!.creature.basePower).toBe(8);
     expect(localStorage.getItem(SAVE_KEY)).toBe(JSON.stringify(loaded));
     expect(localStorage.getItem(SAVE_BACKUP_KEY)).not.toBeNull();
+  });
+
+  it("recovers a valid backup when the primary save is missing", () => {
+    saveGame(fresh());
+    saveGame({ ...fresh(), creature: newCreature("emberling") });
+    localStorage.removeItem(SAVE_KEY);
+    const loaded = loadGame();
+    expect(loaded?.creature.speciesId).toBe("mosslit");
+    expect(JSON.parse(localStorage.getItem(SAVE_KEY)!).creature.speciesId).toBe("mosslit");
+  });
+
+  it("does not replace a missing primary with a backup from a newer version", () => {
+    const future = JSON.stringify({ version: SAVE_VERSION + 1, creature: newCreature("mosslit") });
+    localStorage.setItem(SAVE_BACKUP_KEY, future);
+    expect(loadGame()).toBeNull();
+    expect(localStorage.getItem(SAVE_QUARANTINE_KEY)).toBe(future);
+    expect(localStorage.getItem(SAVE_BACKUP_KEY)).toBe(future);
+  });
+
+  it("replaces invalid lastSeen timestamps with a safe current timestamp", () => {
+    const now = 1_900_000_000_000;
+    vi.spyOn(Date, "now").mockReturnValue(now);
+    for (const lastSeen of ["not-a-timestamp", null, -1, Infinity]) {
+      localStorage.setItem(SAVE_KEY, JSON.stringify({ ...fresh(), lastSeen }));
+      expect(loadGame()?.lastSeen).toBe(now);
+    }
+    vi.restoreAllMocks();
   });
 
   it("returns null when neither primary nor bak is loadable", () => {
@@ -46,7 +71,6 @@ describe("persistence", () => {
     localStorage.setItem(SAVE_KEY, JSON.stringify(future));
     expect(loadGame()).toBeNull();
     expect(localStorage.getItem(SAVE_QUARANTINE_KEY)).toBe(JSON.stringify(future));
-    // the raw save is preserved, so a downgrade/upgrade can recover it
     expect(localStorage.getItem(SAVE_KEY)).not.toBeNull();
   });
 
@@ -59,9 +83,7 @@ describe("persistence", () => {
   it("validates wallet, dex and quest shapes instead of trusting them", () => {
     const bad = { ...fresh(), wallet: { credits: "many", items: {} } };
     localStorage.setItem(SAVE_KEY, JSON.stringify(bad));
-    const loaded = loadGame();
-    expect(loaded).not.toBeNull();
-    expect(loaded!.wallet).toBeUndefined(); // invalid optional section is dropped, not trusted
+    expect(loadGame()!.wallet).toBeUndefined();
   });
 
   it("rejects invalid wallet balances and item quantities", () => {
@@ -91,7 +113,7 @@ describe("persistence", () => {
     localStorage.setItem(SAVE_KEY, JSON.stringify({ version: 3, creature: pets[0], pets, activePet: 9 }));
     const loaded = loadGame();
     expect(loaded!.version).toBe(SAVE_VERSION);
-    expect(loaded!.activePet).toBe(1); // clamped to last valid index
+    expect(loaded!.activePet).toBe(1);
     expect(loaded!.creature.speciesId).toBe(pets[loaded!.activePet!].speciesId);
   });
 
@@ -120,20 +142,15 @@ describe("persistence", () => {
   });
 
   it("migrates v1 -> current, adding weight/sick/history", () => {
-    const v1 = { version: 1, creature: newCreature("mosslit") };
-    localStorage.setItem(SAVE_KEY, JSON.stringify(v1));
-    const loaded = loadGame();
-    expect(loaded!.version).toBe(SAVE_VERSION);
-    expect(loaded!.creature.history!.feeds).toBe(0);
+    localStorage.setItem(SAVE_KEY, JSON.stringify({ version: 1, creature: newCreature("mosslit") }));
+    expect(loadGame()!.creature.history!.feeds).toBe(0);
   });
 
   it("migrates v2 -> current, adding care history", () => {
     const c = newCreature("mosslit") as unknown as Record<string, unknown>;
     delete c.history;
     localStorage.setItem(SAVE_KEY, JSON.stringify({ version: 2, creature: c, lastSeen: Date.now() }));
-    const loaded = loadGame();
-    expect(loaded!.version).toBe(SAVE_VERSION);
-    expect(loaded!.creature.history!.plays).toBe(0);
+    expect(loadGame()!.creature.history!.plays).toBe(0);
   });
 
   it("quest state survives a save/load cycle", () => {

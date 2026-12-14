@@ -8,6 +8,7 @@ export interface OfflineReport {
   awayHours: number;
   hungerLost: number;
   energyLost: number;
+  energyRecovered: number;
   loyaltyLost: number;
   events: string[];
 }
@@ -23,7 +24,7 @@ export function tickOffline(state: Creature, dt: number): { creature: Creature; 
   if (state.feral || hours <= 0) {
     return {
       creature: state,
-      report: { awayHours: Math.max(0, hours), hungerLost: 0, energyLost: 0, loyaltyLost: 0, events: [] },
+      report: { awayHours: Math.max(0, hours), hungerLost: 0, energyLost: 0, energyRecovered: 0, loyaltyLost: 0, events: [] },
     };
   }
 
@@ -44,9 +45,10 @@ export function tickOffline(state: Creature, dt: number): { creature: Creature; 
     creature: { ...state, hunger, energy, loyalty, sick: state.sick },
     report: {
       awayHours: hours,
-      hungerLost: state.hunger - hunger,
-      energyLost: state.energy - energy,
-      loyaltyLost: state.loyalty - loyalty,
+      hungerLost: Math.max(0, state.hunger - hunger),
+      energyLost: Math.max(0, state.energy - energy),
+      energyRecovered: Math.max(0, energy - state.energy),
+      loyaltyLost: Math.max(0, state.loyalty - loyalty),
       events,
     },
   };

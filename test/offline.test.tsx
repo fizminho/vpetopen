@@ -15,6 +15,8 @@ describe("tickOffline", () => {
     expect(creature.feral).toBe(false);
     expect(report.hungerLost).toBeCloseTo(start.hunger - creature.hunger, 5);
     expect(report.awayHours).toBeCloseTo(100, 5);
+    expect(report.energyLost).toBeGreaterThanOrEqual(0);
+    expect(report.energyRecovered).toBe(0);
   });
 
   it("never sets sickness or weight gain while away", () => {
@@ -25,10 +27,12 @@ describe("tickOffline", () => {
     expect(creature.weight).toBe(start.weight);
   });
 
-  it("sleeping creatures recover energy offline", () => {
+  it("sleeping creatures recover energy offline and report it separately", () => {
     const start = { ...newCreature("emberling"), sleeping: true, energy: 20 };
-    const { creature } = tickOffline(start, 2 * HOUR);
+    const { creature, report } = tickOffline(start, 2 * HOUR);
     expect(creature.energy).toBe(40);
+    expect(report.energyLost).toBe(0);
+    expect(report.energyRecovered).toBe(20);
   });
 
   it("zero dt returns the same state and an empty report", () => {
@@ -36,21 +40,23 @@ describe("tickOffline", () => {
     const { creature, report } = tickOffline(start, 0);
     expect(creature).toBe(start);
     expect(report.hungerLost).toBe(0);
+    expect(report.energyRecovered).toBe(0);
     expect(report.awayHours).toBe(0);
   });
 });
 
 describe("AwayReport", () => {
-  it("shows what happened while away and dismisses", () => {
+  it("shows energy recovery accurately and dismisses", () => {
     function Harness() {
       const [open, setOpen] = useState(true);
       return open ? (
-        <AwayReport hours={12} hungerLost={20} energyLost={30} loyaltyLost={5} events={["sickness avoided while away"]} onDismiss={() => setOpen(false)} />
+        <AwayReport hours={12} hungerLost={20} energyLost={0} energyRecovered={20} loyaltyLost={5} events={["sickness avoided while away"]} onDismiss={() => setOpen(false)} />
       ) : null;
     }
     render(<Harness />);
     expect(screen.getByText(/while you were away/i)).toBeInTheDocument();
     expect(screen.getByText(/12h/)).toBeInTheDocument();
+    expect(screen.getByText(/Energy \+20 recovered/i)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /ok/i }));
     expect(screen.queryByText(/while you were away/i)).toBeNull();
   });

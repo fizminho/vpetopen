@@ -51,7 +51,7 @@ export default function Roster() {
     <section aria-label="Species roster" style={{ padding: "var(--space-6)" }}>
       <h1 style={{ fontSize: "var(--text-2xl)", margin: "0 0 var(--space-2)" }}>Species roster</h1>
       <p style={{ color: "var(--color-text-muted)", marginTop: 0 }}>
-        12 original creatures across 3 evolution lines with their own pixel sprites.
+        {SPECIES_LIST.length} original creatures across 3 evolution lines with their own pixel sprites.
       </p>
       {evolutionLines.map((line) => (
         <div key={LINE_NAME[line[0]]} style={{ marginBottom: "var(--space-6)" }}>

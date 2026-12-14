@@ -3,11 +3,12 @@ export default function AwayReport(props: {
   hours: number;
   hungerLost: number;
   energyLost: number;
+  energyRecovered?: number;
   loyaltyLost: number;
   events: string[];
   onDismiss: () => void;
 }) {
-  const { hours, hungerLost, energyLost, loyaltyLost, events, onDismiss } = props;
+  const { hours, hungerLost, energyLost, energyRecovered = 0, loyaltyLost, events, onDismiss } = props;
   const h = Math.round(hours * 10) / 10;
   return (
     <section
@@ -24,7 +25,9 @@ export default function AwayReport(props: {
       <strong>While you were away ({h}h)</strong>
       <ul style={{ margin: 0, paddingLeft: "var(--space-4)" }}>
         <li>Hunger −{Math.round(hungerLost)}</li>
-        <li>Energy −{Math.round(energyLost)}</li>
+        {energyRecovered > 0
+          ? <li>Energy +{Math.round(energyRecovered)} recovered</li>
+          : <li>Energy −{Math.round(energyLost)}</li>}
         <li>Loyalty −{Math.round(loyaltyLost)}</li>
         {events.map((e) => (
           <li key={e}>{e}</li>
