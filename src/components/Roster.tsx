@@ -26,8 +26,8 @@ function Creature({ id }: { id: string }) {
     >
       <div style={{ display: "flex", alignItems: "center", gap: "var(--space-2)", width: "100%" }}>
         <img
-          src={\`/sprites/creatures/\${s.spriteKey}.png\`}
-          alt={\`\${s.name} sprite\`}
+          src={`/sprites/creatures/${s.spriteKey}.png`}
+          alt={`${s.name} sprite`}
           width={32}
           height={32}
           style={{

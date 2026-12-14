@@ -4,6 +4,5 @@ export const REFLEX_TAP_CAP = 15;
 export const REFLEX_CREDITS_PER_TAP = 2;
 
 export function reflexReward(taps: number): number {
-  const validTaps = Number.isFinite(taps) ? Math.max(0, Math.floor(taps)) : 0;
-  return Math.min(validTaps, REFLEX_TAP_CAP) * REFLEX_CREDITS_PER_TAP;
+  return Math.max(1, Math.min(taps, REFLEX_TAP_CAP) * REFLEX_CREDITS_PER_TAP);
 }

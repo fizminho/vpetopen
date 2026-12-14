@@ -7,8 +7,8 @@ import { SPECIES } from "../data/species";
 import type { Creature } from "./creature";
 
 export const SAVE_KEY = "taming-app-save-v1";
-export const SAVE_BACKUP_KEY = \`\${SAVE_KEY}.bak\`;
-export const SAVE_QUARANTINE_KEY = \`\${SAVE_KEY}.quarantine\`;
+export const SAVE_BACKUP_KEY = `${SAVE_KEY}.bak`;
+export const SAVE_QUARANTINE_KEY = `${SAVE_KEY}.quarantine`;
 export const SAVE_VERSION = 4;
 
 export interface SaveData {
@@ -19,7 +19,7 @@ export interface SaveData {
   dex?: { seen: string[]; tamed: string[]; shiny: string[] };
   quest?: { fight: number; rewarded: boolean };
   wallet?: { credits: number; items: { medicine: number; treat: number; decoration: number } };
-  /** v4: the full roster; \`creature\` mirrors pets[activePet] for back-compat. */
+  /** v4: the full roster; `creature` mirrors pets[activePet] for back-compat. */
   pets?: Creature[];
   activePet?: number;
 }
