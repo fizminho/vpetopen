@@ -12,7 +12,7 @@ export default function GingerSprite({
   fps?: number;
 }) {
   const style: CSSProperties = fps
-    ? { ...animationStyle({ sheet: GINGER_SHEET, cellW: 64, cellH: 64, sheetCols: 4, row: GINGER_ANIMATIONS[anim].row, frames: GINGER_ANIMATIONS[anim].frames, fps, scale: 2 }), transform: undefined }
+    ? { ...animationStyle({ sheet: GINGER_SHEET, cellW: 64, cellH: 64, sheetCols: 4, sheetRows: 4, row: GINGER_ANIMATIONS[anim].row, frames: GINGER_ANIMATIONS[anim].frames, fps, scale: 2 }), transform: undefined }
     : {
         width: 64,
         height: 64,
