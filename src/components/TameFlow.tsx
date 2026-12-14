@@ -37,7 +37,7 @@ export default function TameFlow({
   /** A newly tamed creature joins the roster (v4 multi-pet). */
   onNewPet?: (c: Creature) => void;
   onSeen?: (speciesId: string) => void;
-  onTamed?: (speciesId: string) => void;
+  onTamed?: (speciesId: string, shiny: boolean) => void;
   quest?: Quest;
   onQuest?: (q: Quest) => void;
   onReward?: (credits: number) => void;
@@ -58,7 +58,7 @@ export default function TameFlow({
       setPhase({ kind: "tamed", creature: result.creature });
       if (onNewPet) onNewPet(result.creature);
       else onCreatureChange?.(result.creature);
-      onTamed?.(wild.speciesId);
+      onTamed?.(wild.speciesId, result.creature.shiny === true);
     }
     else setPhase({ kind: "escaped", wild });
   };
@@ -139,7 +139,7 @@ export default function TameFlow({
                   if (phase.isQuest && onQuest && next.over && next.victory) {
                     const q = advanceQuest(quest ?? newQuest(), true);
                     onQuest(q);
-                    onReward?.(REWARDS.questFight);
+                    onReward?.(questEnemy(quest?.fight ?? 0).boss ? REWARDS.bossClear : REWARDS.questFight);
                   } else if (next.over && next.victory) {
                     onReward?.(REWARDS.wildWin);
                   }
