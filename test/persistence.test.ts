@@ -35,6 +35,7 @@ describe("persistence", () => {
 
   it("recovers a valid backup when the primary save is missing", () => {
     saveGame(fresh());
+    saveGame({ ...fresh(), creature: newCreature("emberling") });
     localStorage.removeItem(SAVE_KEY);
     const loaded = loadGame();
     expect(loaded?.creature.speciesId).toBe("mosslit");
