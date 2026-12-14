@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { rollWildEncounter, attemptTame, captureChance, type WildEncounter, type Rng } from "../game/taming";
 import { SPECIES } from "../data/species";
 import { canEvolve, evolve } from "../game/evolution";
@@ -43,13 +43,16 @@ export default function TameFlow({
   onReward?: (credits: number) => void;
 }) {
   const [phase, setPhase] = useState<Phase>(initialCreature ? { kind: "tamed", creature: initialCreature } : { kind: "idle" });
-  // Parent-owned care updates can arrive while this screen is mounted but hidden.
-  // Keep the partner view current, but preserve an in-progress battle snapshot.
+  // Track the last parent-owned value we synchronized. This avoids replacing
+  // a local evolution with an unchanged prop, while still applying updates that
+  // arrive during a battle when the player returns to the partner view.
+  const lastSyncedCreature = useRef(initialCreature);
   useEffect(() => {
-    if (initialCreature && phase.kind === "tamed" && phase.creature !== initialCreature) {
+    if (initialCreature && phase.kind === "tamed" && initialCreature !== lastSyncedCreature.current) {
+      lastSyncedCreature.current = initialCreature;
       setPhase({ kind: "tamed", creature: initialCreature });
     }
-  }, [initialCreature, phase]);
+  }, [initialCreature, phase.kind]);
 
   const reduceEffects = loadSettings(localStorage.getItem("taming-app-settings")).reduceEffects;
   const battleTurn = phase.kind === "battle" ? phase.battle.lastTurn : undefined;
