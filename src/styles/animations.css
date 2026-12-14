@@ -1,0 +1,58 @@
+/* Looping sprite animation. --sw = one cell width, --frames = frames per loop.
+   background-position-x walks one full row of cells, snapping frame by frame. */
+@keyframes sprite-crawl {
+  from {
+    background-position-x: 0;
+  }
+  to {
+    background-position-x: calc(-1 * var(--sw) * var(--frames));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [style*="sprite-crawl"] {
+    animation-play-state: paused !important;
+  }
+}
+
+/* Battle juice (game-feel). Classes are applied for one shake duration by
+   BattleJuice; every effect returns to rest. Flash stays under 3/s (a turn
+   takes at least a click) and both motions pause under reduced-motion. */
+@keyframes juice-shake {
+  0% { transform: translate(0, 0) rotate(0deg); }
+  25% { transform: translate(3px, -2px) rotate(0.4deg); }
+  50% { transform: translate(-3px, 2px) rotate(-0.4deg); }
+  75% { transform: translate(2px, 1px) rotate(0.2deg); }
+  100% { transform: translate(0, 0) rotate(0deg); }
+}
+@keyframes juice-shake-strong {
+  0% { transform: translate(0, 0) rotate(0deg); }
+  20% { transform: translate(6px, -4px) rotate(0.8deg); }
+  40% { transform: translate(-6px, 4px) rotate(-0.8deg); }
+  60% { transform: translate(4px, 2px) rotate(0.5deg); }
+  80% { transform: translate(-3px, -2px) rotate(-0.3deg); }
+  100% { transform: translate(0, 0) rotate(0deg); }
+}
+@keyframes juice-flash {
+  0% { opacity: 0.55; }
+  100% { opacity: 0; }
+}
+@keyframes juice-pop {
+  0% { transform: translateY(0); opacity: 1; }
+  100% { transform: translateY(-26px); opacity: 0; }
+}
+@keyframes juice-squash {
+  0% { transform: scale(1.15, 0.85); }
+  60% { transform: scale(0.95, 1.05); }
+  100% { transform: scale(1, 1); }
+}
+.juice-shake { animation: juice-shake 180ms ease-out 1; }
+.juice-shake-large { animation: juice-shake-strong 320ms ease-out 1; }
+.juice-flash { animation: juice-flash 200ms ease-out 1; }
+.juice-pop { animation: juice-pop 700ms ease-out 1 forwards; }
+.juice-squash { animation: juice-squash 220ms ease-out 1; }
+@media (prefers-reduced-motion: reduce) {
+  .juice-shake, .juice-shake-large, .juice-flash, .juice-pop, .juice-squash {
+    animation: none !important;
+  }
+}
