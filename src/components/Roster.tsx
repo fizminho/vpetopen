@@ -26,8 +26,8 @@ function Creature({ id }: { id: string }) {
     >
       <div style={{ display: "flex", alignItems: "center", gap: "var(--space-2)", width: "100%" }}>
         <img
-          src={`/sprites/creatures/${s.spriteKey}.png`}
-          alt={`${s.name} sprite`}
+          src={\`/sprites/creatures/\${s.spriteKey}.png\`}
+          alt={\`\${s.name} sprite\`}
           width={32}
           height={32}
           style={{
@@ -51,7 +51,7 @@ export default function Roster() {
     <section aria-label="Species roster" style={{ padding: "var(--space-6)" }}>
       <h1 style={{ fontSize: "var(--text-2xl)", margin: "0 0 var(--space-2)" }}>Species roster</h1>
       <p style={{ color: "var(--color-text-muted)", marginTop: 0 }}>
-        12 original creatures across 3 evolution lines with their own pixel sprites.
+        {SPECIES_LIST.length} original creatures across 3 evolution lines with their own pixel sprites.
       </p>
       {evolutionLines.map((line) => (
         <div key={LINE_NAME[line[0]]} style={{ marginBottom: "var(--space-6)" }}>
