@@ -10,7 +10,7 @@ import { emptyDex, recordSeen, recordTamed, type Dex } from "./game/dex";
 import Bestiary from "./components/Bestiary";
 import Roster from "./components/Roster";
 import { newQuest, normalizeQuest, questDone, type Quest } from "./game/quest";
-import { emptyWallet, earn, type Wallet } from "./game/economy";
+import { consume, emptyWallet, earn, type ItemId, type Wallet } from "./game/economy";
 import Shop from "./components/Shop";
 import ReflexGame from "./components/ReflexGame";
 import ReminderToggle from "./components/ReminderToggle";
@@ -114,6 +114,13 @@ export default function App() {
             creature={partner}
             onChange={setPartner}
             decorations={wallet.items.decoration}
+            wallet={wallet}
+            onUseItem={(item: ItemId) => {
+              const result = consume(wallet, item);
+              if (!result.ok) return false;
+              setWallet(result.wallet);
+              return true;
+            }}
             pets={pets}
             activeIndex={active}
             onSwitch={setActive}

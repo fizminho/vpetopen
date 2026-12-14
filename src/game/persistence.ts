@@ -72,11 +72,11 @@ function validQuest(q: unknown): q is NonNullable<SaveData["quest"]> {
 function validWallet(w: unknown): w is NonNullable<SaveData["wallet"]> {
   if (typeof w !== "object" || w === null) return false;
   const x = w as Record<string, unknown>;
-  if (typeof x.credits !== "number" || Number.isNaN(x.credits)) return false;
+  if (typeof x.credits !== "number" || !Number.isFinite(x.credits) || x.credits < 0) return false;
   if (typeof x.items !== "object" || x.items === null) return false;
   const items = x.items as Record<string, unknown>;
   for (const k of ["medicine", "treat", "decoration"]) {
-    if (typeof items[k] !== "number" || Number.isNaN(items[k] as number)) return false;
+    if (typeof items[k] !== "number" || !Number.isSafeInteger(items[k]) || (items[k] as number) < 0) return false;
   }
   return true;
 }
